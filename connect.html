@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>re:vellum verbinden</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+  <style>
+    .connect { max-width: 30rem; margin: 2.5rem auto; padding: 0 1.25rem; }
+    .connect h1 { margin-top: 1.5rem; font-size: clamp(1.9rem, 7vw, 2.6rem); line-height: 1.1; }
+    .connect .primary { display: block; text-align: center; text-decoration: none; margin: 1.25rem 0 .5rem; font: inherit; font-weight: 600;
+      padding: .85rem 1.4rem; border-radius: 999px; border: 0; background: #2f5d46; color: #fff; cursor: pointer; width: 100%; box-sizing: border-box; }
+    .connect .secondary { font: inherit; font-weight: 600; padding: .6rem 1.2rem; border-radius: 999px; border: 1px solid #c9c4b8; background: transparent; cursor: pointer; }
+    .connect .qr { display: flex; gap: 1rem; align-items: center; margin: 1.25rem 0; padding: 1rem; border: 1px solid #e3ded2; border-radius: 1rem; }
+    .connect .qr svg { width: 9.5rem; height: 9.5rem; flex: none; background: #fff; border-radius: .4rem; }
+    .connect .status { display: flex; gap: .5rem; align-items: center; min-height: 1.5em; }
+    .connect .status::before { content: ""; width: .6rem; height: .6rem; border-radius: 50%; background: #2f5d46; animation: pulse 1.4s ease-in-out infinite; }
+    .connect .status.done::before, .connect .status.off::before { animation: none; background: #c9c4b8; }
+    @keyframes pulse { 50% { opacity: .25; } }
+    .connect input { font: 600 1.5rem ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .12em; text-transform: uppercase;
+      width: 100%; box-sizing: border-box; padding: .55rem .8rem; border-radius: .6rem; border: 1px solid #c9c4b8; margin: .5rem 0; }
+    .connect details { margin-top: 1.5rem; }
+    .connect summary { cursor: pointer; }
+    .connect .error { color: #b3261e; min-height: 1.4em; }
+    .connect .muted { color: #6b665c; font-size: .95rem; }
+    .connect footer { margin-top: 2.5rem; font-size: .85rem; }
+    .connect footer a { color: inherit; }
+    @media (pointer: coarse) and (max-width: 700px) { .connect .qr { display: none; } }
+    @media (prefers-reduced-motion: reduce) { .connect .status::before { animation: none; } }
+  </style>
+</head>
+<body>
+  <main class="connect">
+    <a class="brand" href="./"><img src="assets/favicon.svg" width="32" height="32" alt=""><span>re<span class="brand-mark">:</span>vellum</span></a>
+    <h1 id="title"></h1>
+    <p id="intro"></p>
+    <div id="ready" hidden>
+      <a class="primary" id="open" href="#"></a>
+      <p class="muted" id="openHint"></p>
+      <div class="qr">
+        <svg id="qr" role="img" aria-labelledby="qrHint"></svg>
+        <p class="muted" id="qrHint"></p>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </div>
+    <p class="error" id="error" role="alert"></p>
+    <button class="secondary" id="retry" type="button" hidden></button>
+    <details id="codeBox">
+      <summary id="codeSummary"></summary>
+      <form id="form">
+        <label for="code" class="muted" id="label"></label>
+        <input id="code" name="code" placeholder="ABCD-EFGH" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" required>
+        <button class="secondary" id="submit" type="submit"></button>
+      </form>
+    </details>
+    <footer class="muted"><a href="datenschutz.html" id="privacyLink"></a> · <a href="impressum.html" id="imprintLink"></a></footer>
+  </main>
+  <script>
+// Minimal QR encoder (byte mode, error correction M, versions 1–6). Returns rows of booleans (true = dark).
+function qrMatrix(text) {
+  const data = [...new TextEncoder().encode(text)];
+  // [total codewords, ec per block, blocks] for level M, versions 1–6
+  const table = [null, [26, 10, 1], [44, 16, 1], [70, 26, 1], [100, 18, 2], [134, 24, 2], [172, 16, 4]];
+  let version = 1;
+  while (version <= 6) {
+    const [total, ec, blocks] = table[version];
+    if (data.length + 2 <= total - ec * blocks) break;
+    version++;
+  }
+  if (version > 6) throw new Error("Text too long for QR");
+  const [total, ecLen, blockCount] = table[version];
+  const dataLen = total - ecLen * blockCount;
+  // Bit stream: mode 0100, 8-bit length, bytes, terminator, padding.
+  const bits = [];
+  const push = (value, n) => { for (let i = n - 1; i >= 0; i--) bits.push((value >>> i) & 1); };
+  push(4, 4); push(data.length, 8); data.forEach((b) => push(b, 8));
+  push(0, Math.min(4, dataLen * 8 - bits.length));
+  while (bits.length % 8) bits.push(0);
+  const codewords = [];
+  for (let i = 0; i < bits.length; i += 8) codewords.push(parseInt(bits.slice(i, i + 8).join(""), 2));
+  for (let pad = 0xec; codewords.length < dataLen; pad ^= 0xec ^ 0x11) codewords.push(pad);
+  // Reed–Solomon over GF(256), polynomial 0x11d.
+  const exp = new Array(512), log = new Array(256);
+  for (let i = 0, x = 1; i < 255; i++) { exp[i] = x; log[x] = i; x <<= 1; if (x & 256) x ^= 0x11d; }
+  for (let i = 255; i < 512; i++) exp[i] = exp[i - 255];
+  const mul = (a, b) => (a && b ? exp[log[a] + log[b]] : 0);
+  let gen = [1];
+  for (let i = 0; i < ecLen; i++) {
+    const next = new Array(gen.length + 1).fill(0);
+    gen.forEach((g, j) => { next[j] ^= g; next[j + 1] ^= mul(g, exp[i]); });
+    gen = next;
+  }
+  const rs = (block) => {
+    const out = [...block, ...new Array(ecLen).fill(0)];
+    for (let i = 0; i < block.length; i++) {
+      const factor = out[i];
+      if (factor) gen.forEach((g, j) => { out[i + j] ^= mul(g, factor); });
+    }
+    return out.slice(block.length);
+  };
+  const perBlock = dataLen / blockCount;
+  const blocks = [], ecs = [];
+  for (let b = 0; b < blockCount; b++) { const block = codewords.slice(b * perBlock, (b + 1) * perBlock); blocks.push(block); ecs.push(rs(block)); }
+  const final = [];
+  for (let i = 0; i < perBlock; i++) blocks.forEach((b) => final.push(b[i]));
+  for (let i = 0; i < ecLen; i++) ecs.forEach((e) => final.push(e[i]));
+  // Matrix with function patterns.
+  const size = 17 + 4 * version;
+  const m = Array.from({ length: size }, () => new Array(size).fill(null));
+  const reserved = Array.from({ length: size }, () => new Array(size).fill(false));
+  const set = (r, c, v) => { m[r][c] = v; reserved[r][c] = true; };
+  const finder = (r, c) => {
+    for (let i = -1; i <= 7; i++) for (let j = -1; j <= 7; j++) {
+      const rr = r + i, cc = c + j;
+      if (rr < 0 || cc < 0 || rr >= size || cc >= size) continue;
+      const ring = Math.max(Math.abs(i - 3), Math.abs(j - 3));
+      set(rr, cc, ring !== 2 && ring !== 4);
+    }
+  };
+  finder(0, 0); finder(0, size - 7); finder(size - 7, 0);
+  for (let i = 8; i < size - 8; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  if (version > 1) {
+    const p = size - 7;
+    for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) set(p + i, p + j, Math.max(Math.abs(i), Math.abs(j)) !== 1);
+  }
+  set(size - 8, 8, true); // dark module
+  for (let i = 0; i < 9; i++) { reserved[8][i] = reserved[i][8] = true; }
+  for (let i = 0; i < 8; i++) { reserved[8][size - 1 - i] = reserved[size - 1 - i][8] = true; }
+  // Data placement in the zigzag order.
+  const dataBits = [];
+  final.forEach((b) => { for (let i = 7; i >= 0; i--) dataBits.push((b >>> i) & 1); });
+  const order = [];
+  for (let right = size - 1, up = true; right > 0; right -= 2, up = !up) {
+    if (right === 6) right = 5;
+    for (let k = 0; k < size; k++) {
+      const r = up ? size - 1 - k : k;
+      for (const c of [right, right - 1]) if (!reserved[r][c]) order.push([r, c]);
+    }
+  }
+  const masks = [
+    (r, c) => (r + c) % 2 === 0, (r) => r % 2 === 0, (r, c) => c % 3 === 0, (r, c) => (r + c) % 3 === 0,
+    (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0, (r, c) => ((r * c) % 2) + ((r * c) % 3) === 0,
+    (r, c) => (((r * c) % 2) + ((r * c) % 3)) % 2 === 0, (r, c) => (((r + c) % 2) + ((r * c) % 3)) % 2 === 0,
+  ];
+  const build = (mask) => {
+    const g = m.map((row) => row.slice());
+    order.forEach(([r, c], i) => { g[r][c] = !!(dataBits[i] ?? 0) !== masks[mask](r, c); });
+    // Format info: level M = 00, BCH(15,5), mask 0x5412.
+    let f = mask << 10;
+    let rem = mask;
+    for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+    f = ((mask << 10) | (rem & 0x3ff)) ^ 0x5412;
+    const bit = (i) => ((f >>> i) & 1) === 1;
+    for (let i = 0; i <= 5; i++) g[i][8] = bit(i);
+    g[7][8] = bit(6); g[8][8] = bit(7); g[8][7] = bit(8);
+    for (let i = 9; i < 15; i++) g[8][14 - i] = bit(i);
+    for (let i = 0; i < 8; i++) g[8][size - 1 - i] = bit(i);
+    for (let i = 8; i < 15; i++) g[size - 15 + i][8] = bit(i);
+    return g;
+  };
+  const penalty = (g) => {
+    let score = 0;
+    for (let pass = 0; pass < 2; pass++) for (let i = 0; i < size; i++) {
+      let run = 1;
+      for (let j = 1; j < size; j++) {
+        const same = pass ? g[j][i] === g[j - 1][i] : g[i][j] === g[i][j - 1];
+        if (same) { run++; if (run === 5) score += 3; else if (run > 5) score++; } else run = 1;
+      }
+    }
+    for (let i = 0; i < size - 1; i++) for (let j = 0; j < size - 1; j++) {
+      const v = g[i][j];
+      if (v === g[i + 1][j] && v === g[i][j + 1] && v === g[i + 1][j + 1]) score += 3;
+    }
+    const dark = g.flat().filter(Boolean).length;
+    return score + Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10;
+  };
+  let best = null, bestScore = Infinity;
+  for (let mask = 0; mask < 8; mask++) { const g = build(mask); const p = penalty(g); if (p < bestScore) { best = g; bestScore = p; } }
+  return best;
+}
+
+    // The re:vellum bridge (Supabase Edge Function).
+    const API = "https://wekzrhpuzztkdzhtsvnq.supabase.co/functions/v1/revellum";
+    const de = (navigator.language || "de").toLowerCase().startsWith("de");
+    const t = de ? {
+      title: (n) => `${n} mit re:vellum verbinden`,
+      intro: (n) => `${n} kann dann deine Stapel sehen, dich abfragen und neue Karten direkt in re:vellum schicken.`,
+      open: "In re:vellum freigeben", openHint: "Auf dem Gerät, auf dem re:vellum installiert ist.",
+      qr: "Auf einem Computer? Scanne den Code mit der Kamera deines iPhones oder iPads und tippe auf „In re:vellum öffnen“.",
+      waiting: "Warte auf deine Freigabe in re:vellum …", done: "Verbunden. Einen Moment …",
+      expired: "Die Anfrage ist abgelaufen.", retry: "Neu starten",
+      codeSummary: "Lieber einen Code eingeben", label: "In re:vellum unter „Mit KI erstellen“ › „ChatGPT & Claude auf jedem Gerät“ › „Keine Kamera? Code verwenden“",
+      submit: "Verbinden", busy: "Verbinde …", someone: "Dein KI-Assistent",
+      invalid: "Diese Anfrage ist ungültig. Füge den Connector neu hinzu.", wrongCode: "Der Code ist falsch oder abgelaufen. Hol dir in re:vellum einen neuen.",
+      offline: "Keine Verbindung. Versuch es gleich noch einmal.", privacy: "Datenschutz", imprint: "Impressum"
+    } : {
+      title: (n) => `Connect ${n} to re:vellum`,
+      intro: (n) => `${n} can then see your decks, quiz you and send new cards straight into re:vellum.`,
+      open: "Approve in re:vellum", openHint: "On the device where re:vellum is installed.",
+      qr: "On a computer? Scan the code with your iPhone or iPad camera and tap “Open in re:vellum”.",
+      waiting: "Waiting for you to approve in re:vellum …", done: "Connected. One moment …",
+      expired: "This request has expired.", retry: "Start again",
+      codeSummary: "Enter a code instead", label: "In re:vellum under “Create with AI” › “ChatGPT & Claude on every device” › “No camera? Use a code instead”",
+      submit: "Connect", busy: "Connecting …", someone: "Your AI assistant",
+      invalid: "This request is invalid. Add the connector again.", wrongCode: "The code is wrong or has expired. Get a new one in re:vellum.",
+      offline: "No connection. Try again in a moment.", privacy: "Privacy", imprint: "Imprint"
+    };
+    const $ = (id) => document.getElementById(id);
+    document.documentElement.lang = de ? "de" : "en";
+    if (!de) { $("privacyLink").href = "en/privacy.html"; $("imprintLink").href = "impressum.html"; }
+    const params = Object.fromEntries(new URLSearchParams(location.search));
+    delete params.client_name;
+    let name = t.someone;
+    const texts = { openHint: "openHint", qrHint: "qr", codeSummary: "codeSummary", label: "label", submit: "submit", retry: "retry", privacyLink: "privacy", imprintLink: "imprint" };
+    for (const [id, key] of Object.entries(texts)) $(id).textContent = t[key];
+    $("open").textContent = t.open;
+    const setName = (value) => {
+      name = (value || "").slice(0, 80) || t.someone;
+      $("title").textContent = t.title(name);
+      $("intro").textContent = t.intro(name);
+      document.title = t.title(name);
+    };
+    setName(new URLSearchParams(location.search).get("client_name"));
+
+    function drawQR(text) {
+      const grid = qrMatrix(text), quiet = 2, n = grid.length + quiet * 2;
+      let path = "";
+      grid.forEach((row, r) => row.forEach((dark, c) => { if (dark) path += `M${c + quiet} ${r + quiet}h1v1h-1z`; }));
+      $("qr").setAttribute("viewBox", `0 0 ${n} ${n}`);
+      $("qr").innerHTML = `<path d="${path}" fill="#1d1b17" shape-rendering="crispEdges"/>`;
+    }
+
+    let request = null, timer = null;
+    async function start() {
+      $("error").textContent = ""; $("retry").hidden = true;
+      if (!params.client_id || !params.code_challenge) { $("error").textContent = t.invalid; return; }
+      try {
+        const response = await fetch(API + "/authorize/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(params) });
+        const body = await response.json();
+        if (!response.ok) { $("error").textContent = body.error_description || t.invalid; return; }
+        request = body.request;
+        setName(body.client_name);
+        const link = "revellum://connect?r=" + encodeURIComponent(request);
+        $("open").href = link;
+        drawQR(link);
+        $("status").textContent = t.waiting; $("status").className = "status";
+        $("ready").hidden = false;
+        poll();
+      } catch { $("error").textContent = t.offline; $("retry").hidden = false; }
+    }
+    async function poll() {
+      clearTimeout(timer);
+      if (!request) return;
+      try {
+        const body = await (await fetch(API + "/authorize/poll?request=" + encodeURIComponent(request), { cache: "no-store" })).json();
+        if (body.status === "approved" && body.redirect) {
+          request = null;
+          $("status").textContent = t.done; $("status").className = "status done";
+          location.replace(body.redirect);
+          return;
+        }
+        if (body.status === "expired") {
+          request = null;
+          $("ready").hidden = true;
+          $("error").textContent = t.expired; $("retry").hidden = false;
+          return;
+        }
+      } catch {}
+      timer = setTimeout(poll, 2000);
+    }
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
+    $("retry").addEventListener("click", start);
+    $("form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const button = $("submit");
+      $("error").textContent = ""; button.disabled = true; button.textContent = t.busy;
+      try {
+        const response = await fetch(API + "/authorize/approve", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ...params, pairing_code: $("code").value }) });
+        const body = await response.json();
+        if (response.ok && body.redirect) { request = null; location.replace(body.redirect); return; }
+        $("error").textContent = body.error === "invalid_code" ? t.wrongCode : (body.error_description || t.invalid);
+      } catch { $("error").textContent = t.offline; }
+      button.disabled = false; button.textContent = t.submit;
+    });
+    start();
+  </script>
+</body>
+</html>

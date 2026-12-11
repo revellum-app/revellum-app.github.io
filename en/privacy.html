@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="How re:vellum handles data in the app and on this website, including iCloud, imports, speech recognition and shared study progress.">
+  <title>Privacy policy – re:vellum</title>
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="re:vellum">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="de_DE">
+  <meta property="og:title" content="Privacy policy – re:vellum">
+  <meta property="og:description" content="What data is processed when you use re:vellum or visit this website.">
+  <meta property="og:url" content="https://revellum-app.github.io/en/privacy.html">
+  <meta property="og:image" content="https://revellum-app.github.io/assets/fortschritt-ipad.jpg">
+  <meta property="og:image:alt" content="The re:vellum progress view on iPad">
+  <link rel="alternate" hreflang="de" href="../datenschutz.html">
+  <link rel="alternate" hreflang="en" href="privacy.html">
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="./"><img src="../assets/favicon.svg" width="32" height="32" alt=""><span>re<span class="brand-mark">:</span>vellum</span></a>
+      <nav class="site-nav" aria-label="Main navigation">
+        <a href="./#features">Features</a>
+        <a href="./#labs">Labs</a>
+        <a href="support.html">Support</a>
+      </nav>
+      <nav class="languages" aria-label="Language">
+        <a href="../datenschutz.html" lang="de" hreflang="de" aria-label="Deutsch">DE</a>
+        <span aria-current="true" aria-label="English">EN</span>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap document" id="content">
+    <header class="document-head">
+      <h1>Privacy policy</h1>
+      <p class="lead">re:vellum for iPhone, iPad and Mac stores your library on your device. The app requires no re:vellum account and contains no ads or tracking.</p>
+      <time datetime="2026-12-10">Updated December 10, 2026</time>
+    </header>
+    <div class="document-layout">
+      <nav class="contents" aria-label="Privacy policy sections">
+        <ul>
+          <li><a href="#on-device">On your device</a></li>
+          <li><a href="#icloud">iCloud and backups</a></li>
+          <li><a href="#permissions">Permissions</a></li>
+          <li><a href="#online">Online requests</a></li>
+          <li><a href="#sharing">Sharing progress</a></li>
+          <li><a href="#purchases">Apple purchases</a></li>
+          <li><a href="#website">Website and contact</a></li>
+          <li><a href="#rights">Your rights</a></li>
+        </ul>
+      </nav>
+      <div class="prose">
+        <section id="on-device">
+          <h2>On your device</h2>
+          <p>Your cards, decks, notes, media, study and exam plans, ratings and FSRS review history are stored locally. The app calculates your study progress on your device. When a feature such as explaining a card or generating cards from lecture notes uses Apple Intelligence, re:vellum calls Apple’s on-device language model.</p>
+        </section>
+        <section id="icloud">
+          <h2>iCloud and backups</h2>
+          <p>The app can sync cards, media and study progress through your private iCloud storage. If iCloud is available to the app, it can connect automatically. You can choose a custom folder in iCloud Drive or disconnect in the sync settings.</p>
+          <p>An exported backup contains your library, including media, notes and review history. You choose where to save it. You can delete local data in the app, for example by removing a deck. To remove an iCloud copy or an exported backup, manage the files where they’re stored. Disconnecting the sync folder stops syncing. Existing files stay in the folder.</p>
+          <p>For data handled by Apple, see <a href="https://www.apple.com/legal/privacy/" rel="noreferrer">Apple’s privacy policy</a>.</p>
+        </section>
+        <section id="permissions">
+          <h2>Permissions</h2>
+          <ul>
+            <li><strong>Microphone and speech recognition.</strong> When you start the microphone during spoken practice, the app processes audio on your device. If on-device recognition is unavailable for that language, you can type the answer.</li>
+            <li><strong>Local network.</strong> “Import from Mac” briefly opens a local HTTP receiver on your iPhone or iPad. On the same Wi-Fi network, open the displayed address in your Mac’s browser and enter the one-time code. The file transfers directly over Wi-Fi. This feature is intended for use on a trusted network.</li>
+            <li><strong>Notifications.</strong> When you turn on study or goal reminders, the app schedules notifications locally on your device.</li>
+          </ul>
+          <p>You can change permissions in your device settings.</p>
+        </section>
+        <section id="online">
+          <h2>Online requests</h2>
+          <ul>
+            <li><strong>Deck feeds.</strong> Adding, loading or refreshing a deck feed fetches data over HTTPS from its server. The app can check subscribed feeds for updates in the background. The server receives connection data such as your IP address. The request contains no review history.</li>
+            <li><strong>Images in CSV and TSV files.</strong> If you turn on external image downloads during import, the app fetches the image URLs in your file over HTTP or HTTPS. The image servers receive the requested URL and connection data such as your IP address. The spreadsheet itself is read locally.</li>
+            <li><strong>External links.</strong> When you open a link to a deck website or a research paper, the destination handles the visit under its own privacy rules.</li>
+          </ul>
+        </section>
+        <section id="sharing">
+          <h2>Sharing progress</h2>
+          <p>You can copy or share a summary of your study progress. On iPhone and iPad, opening a re:vellum progress link can copy the summary to your clipboard or pass it as URL parameters to a callback address contained in the link. The summary can include deck names, card and rating counts, and your study streak. If the callback is a web address, its server can receive those details. Use progress links from sources you trust.</p>
+          <p>For shared study goals, the app stores goal and partner details. If you select a contact on iPhone or iPad, the app takes their name and their phone number or email address. Depending on your choice, invitations or updates can go to the recipient or service you select through Messages, WhatsApp or the system share sheet.</p>
+          <p>A webhook set up for a study goal can automatically send invitations and progress updates to the address you provide, including the partner’s name, goal, progress and any stake you enter. If an HTTPS relay is configured separately, it can also receive your partner’s email address and the commitment schedule. If you add a live Arena feed, the app retrieves participant progress from that feed over HTTPS. The services involved can also receive your IP address and other connection data.</p>
+        </section>
+        <section id="ai-assistants">
+          <h2>AI assistants (ChatGPT, Claude)</h2>
+          <p>On the Mac, Claude Desktop can read your decks and suggest cards through the re:vellum plugin. This runs entirely on your Mac: data only reaches Claude, and therefore Anthropic, to the extent Claude requests it in a conversation. Anthropic’s own privacy policy applies to that.</p>
+          <p>Optionally, you can turn on “ChatGPT &amp; Claude on every device” under “Create with AI” in the app, or approve a connection directly in the app. re:vellum then sends a summary of your library to our connection service, which runs on Supabase in Ireland (EU): deck names, study statistics and up to 300 cards (front and back shortened, the ones you miss most first). Cards that a connected assistant creates or improves for you are kept there until the app picks them up and are deleted afterwards. There is no account: your device gets a random identifier, and an assistant is connected only when you approve it in the app or enter a one-time code from the app. Technical connection data is stored as well (access keys in hashed form, the assistant’s name). The legal basis is your consent (Art. 6(1)(a) GDPR), which you can withdraw at any time with “Turn off”; this deletes all data stored online for that device. If you don’t open re:vellum for 60 days, we delete that device’s data automatically, and cards not picked up after 30 days. Whatever an assistant retrieves is also processed by its provider (OpenAI or Anthropic) under their own terms.</p>
+        </section>
+        <section id="purchases">
+          <h2>Apple purchases</h2>
+          <p>Apple processes the optional one-time Labs purchase and purchase restoration through StoreKit. The app uses the purchase entitlement supplied by Apple to check whether Labs is unlocked. Payment details stay with Apple. For data handled by Apple, see <a href="https://www.apple.com/legal/privacy/" rel="noreferrer">Apple’s privacy policy</a>.</p>
+        </section>
+        <section id="website">
+          <h2>Website and contact</h2>
+          <p>This website sets no cookies and uses no analytics or tracking services. The website is served through GitHub Pages (GitHub, Inc., USA; data may be transferred to the USA). When you visit, GitHub receives information needed to serve the site, such as your IP address, the time of the request and the requested path. This data enables the site to be delivered and may be processed in server logs to keep it secure. Our legitimate interest is to provide the website securely and reliably (Article 6(1)(f) GDPR).</p>
+          <p>If you contact us by email, we use your address, message and any details you include to handle your request. For contract-related matters, the basis is Article 6(1)(b) GDPR. For other inquiries, our legitimate interest in responding is the basis under Article 6(1)(f) GDPR. We keep the information as long as needed to handle your request or meet legal obligations.</p>
+          <p>The controller is Moritz Schreyger, Wühlischstraße 17, 10245 Berlin, Germany. You can reach us at <a href="mailto:moritz@schreyger.com">moritz@schreyger.com</a>. Provider details are also in the <a href="../impressum.html" hreflang="de">legal notice (German)</a>.</p>
+        </section>
+        <section id="rights">
+          <h2>Your rights</h2>
+          <p>Where the legal conditions are met, you may request access, rectification, erasure, restriction or portability of your personal data. You may object to processing based on legitimate interests on grounds relating to your particular situation. You may withdraw consent with effect for the future and lodge a complaint with a data protection authority.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <a class="brand" href="./">re<span class="brand-mark">:</span>vellum</a>
+      <nav class="footer-links" aria-label="Footer navigation">
+        <a href="support.html">Support</a>
+        <a href="privacy.html" aria-current="page">Privacy</a>
+        <a href="../impressum.html" hreflang="de">Legal notice (German)</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# Free Supabase projects pause after a week without requests. This pings the re:vellum bridge
+# every three days so ChatGPT and Claude can always reach it. Costs nothing on public repositories.
+name: Keep the AI bridge awake
+on:
+  schedule:
+    - cron: "23 6 */3 * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl --fail --silent --show-error --max-time 30 https://wekzrhpuzztkdzhtsvnq.supabase.co/functions/v1/revellum/health
